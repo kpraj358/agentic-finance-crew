@@ -68,7 +68,6 @@ if __name__ == "__main__":
     df = data_loader.load_data("apple_stock.csv")
     df = preprocess.clean_stock_data(df)
 
-    ticker = "AAPL"
     agent = ModelSelectorAgent(df, "AAPL")
     preds = agent.forecast(steps=10)
 
