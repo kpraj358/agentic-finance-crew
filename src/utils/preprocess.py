@@ -11,6 +11,7 @@ def clean_stock_data(df: pd.DataFrame) -> pd.DataFrame:
     df["Volume"] = pd.to_numeric(df["Volume"], errors="coerce")
 
     df = df.dropna(subset=["Close", "Volume"])
+    df = df.copy()
     df["Daily Return"] = df["Close"].pct_change()
     return df
 

@@ -5,7 +5,7 @@ from xgboost import XGBRegressor
 import numpy as np
 
 class ModelSelectorAgent:
-    def __init__(self, df: pd.DataFrame, ticket: str):
+    def __init__(self, df: pd.DataFrame, ticker: str):
         self.df = df.copy()
         self.ticker = ticker
 
