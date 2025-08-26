@@ -6,7 +6,11 @@ def clean_stock_data(df: pd.DataFrame) -> pd.DataFrame:
         - Handle missing values
         - Add daily returns
     """
-    df = df.dropna()
+    # Ensure Date is numeric
+    df["Close"] = pd.to_numeric(df["Close"], errors="coerce")
+    df["Volume"] = pd.to_numeric(df["Volume"], errors="coerce")
+
+    df = df.dropna(subset=["Close", "Volume"])
     df["Daily Return"] = df["Close"].pct_change()
     return df
 
