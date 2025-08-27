@@ -8,19 +8,26 @@ class DocumentationAgent:
         self.output_dir = output_dir
         os.makedirs(output_dir, exist_ok=True)
 
-    def generate_text_report(self, analyst_insights: dict, predictions_df) -> str:
+    def generate_text_report(self, analyst_insights: dict, predictions_df, forecast_days: int = 5) -> str:
         """
         Generate a plain-text report.
         """
         report = []
         report.append(f"📊 Financial Report for {self.ticker}\n")
+        
+        #Analyst insights
         report.append("=== Analyst Insights ===")
         for k, v in analyst_insights.items():
             report.append(f"{k}: {v}")
         
         report.append("\n=== Forecast Summary ===")
-        report.append(f"Model Used: {predictions_df['Model Used'].iloc[0]}")
-        report.append(f"Next 5 Days Predictions: {predictions_df.head(5).to_dict(orient='records')}")
+        model_name = predictions_df['Model Used'].iloc[0]
+        report.append(f"Model Used: {model_name}")
+        report.append(f"Next {forecast_days} Days Predictions:")
+        
+        # Format predictions row by row
+        for _, row in predictions_df.head(forecast_days).iterrows():
+            report.append(f"Day {row['Day']}: Predicted Close = {round(row['Predicted Close'], 2)}")
 
         return "\n".join(report)
     
@@ -53,8 +60,6 @@ class DocumentationAgent:
         c.save()
         return path
 
-ticker = "AAPL"
-
 if __name__ == "__main__":
     from src.utils import data_loader, preprocess
     from src.agents.analyst_agent import AnalystAgent
@@ -65,9 +70,10 @@ if __name__ == "__main__":
     df = preprocess.clean_stock_data(df)
 
     # Run agents
-    analyst = AnalystAgent(df, ticker)
+    analyst = AnalystAgent(df, "AAPL")
     insights = analyst.analyze()
 
+    ticker = "AAPL"
     model_agent = ModelSelectorAgent(df, ticker)
     predictions = model_agent.forecast(steps=10)
 

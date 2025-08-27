@@ -40,7 +40,7 @@ class ModelSelectorAgent:
             forecast = fitted.forecast(steps=steps)
             pred = pd.DataFrame({"Day": np.arange(1, steps+1), "Predicted Close": forecast})
 
-        elif model_type == "LinearRegression":
+        elif model_type == "Linear Regression":
             X = np.arange(len(close_prices)).reshape(-1,1)
             y = close_prices
             model = LinearRegression()

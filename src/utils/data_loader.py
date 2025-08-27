@@ -26,6 +26,7 @@ def save_data(df: pd.DataFrame, filename: str):
     filepath = DATA_DIR / filename
     df.to_csv(filepath, index = False)
     print(f"✅ Data saved to {filepath}")
+    return filepath
 
 def load_data(filename: str) -> pd.DataFrame:
     """Load dataset from the data/ folder."""
@@ -36,7 +37,8 @@ if __name__ == "__main__":
     #Test with Apple stock
     df = fetch_stock_data("AAPL", "2022-01-01", "2023-01-01")
     print(df.head())
-    save_data(df, "apple_stock.csv")
+
+    filepath = save_data(df, "apple_stock.csv")
     loaded = load_data("apple_stock.csv")
     print(loaded.tail())
 
