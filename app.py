@@ -36,9 +36,6 @@ if st.sidebar.button("Run Analysis"):
 
     result = orchestrator.run_pipeline()
 
-    # --- KPI cards (top) ---
-    st.subheader("📌 Analyst Insights")
-
     cols = st.columns(3)
 
     # last close (from insights or df)
@@ -46,24 +43,45 @@ if st.sidebar.button("Run Analysis"):
 
     # next-day prediction
     pred0 = float(result["predictions"]["Predicted Close"].iloc[0])
-
     cols[0].metric("Model", result["predictions"]["Model Used"].iloc[0])
-    cols[1].metric("Next Day Forecast", f"${pred0:,.2f}")
 
+    
+    cols[1].metric("Next Day Forecast", f"${pred0:,.2f}")
     if last_close:
         change_pct = (pred0 - last_close) / last_close * 100
         cols[2].metric("Expected Δ", f"{change_pct:+.2f}%")
     else:
         cols[2].metric("Forecast Days", f"{len(result['predictions'])}d")
 
-    # Show insights
-    st.subheader("📌 Analyst Insights")
-    for k, v in result["insights"].items():
-        st.write(f"**{k}:** {v}")
-    
-    # Show predictions table
-    st.subheader("📈 Forecast (Next Days)")
-    st.dataframe(result["predictions"])
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.markdown("### 📌 Analyst Insights")
+        insights = result["insights"]
+
+        # Create two sub-columns for alignment
+        c1, c2 = st.columns(2)
+        with c1:
+            st.write(f"**Ticker:** {insights['Ticker']}")
+            st.write(f"**Start Date:** {insights['Start Date']}")
+            st.write(f"**End Date:** {insights['End Date']}")
+            st.write(f"**Total Days:** {insights['Total Days']}")
+        with c2:
+            st.write(f"**Average Close:** {insights['Average Close']}")
+            st.write(f"**Max Close:** {insights['Max Close']}")
+            st.write(f"**Min Close:** {insights['Min Close']}")
+            st.write(f"**Volatility:** {insights['Volatility']}")
+            st.write(f"**Average Volume:** {insights['Average Volume']}")
+            st.write(f"**Trend:** {insights['Trend']}")
+
+    with col2:
+        st.markdown("### 📈 Forecast (Next Days)")
+        st.dataframe(
+            result["predictions"].head(forecast_days).reset_index(drop=True),
+            use_container_width=True,
+            height=350
+        )
 
     # --- chart controls ---
     st.subheader("📈 Price & Forecast")
@@ -98,22 +116,6 @@ if st.sidebar.button("Run Analysis"):
         show_ci=show_ci
     )
     st.plotly_chart(fig, use_container_width=True)
-
-
-    # Show text report in two columns
-    st.subheader("📝 Report Summary")
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.markdown("### 📊 Analyst Insights")
-        for k, v in result["insights"].items():
-            st.write(f"**{k}:** {v}")
-
-    with col2:
-        st.markdown("### 🔮 Forecast Summary")
-        st.write(f"**Model Used:** {result['model']}")
-        st.dataframe(result["predictions"].head(forecast_days))  # tabular view for clarity
 
     # Download PDF button at the bottom
     st.markdown("---")
