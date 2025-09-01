@@ -47,17 +47,3 @@ class AnalystAgent:
         results["Trend"] = self.detect_trend()
         return results
 
-if __name__ == "__main__":
-    from src.utils import data_loader, preprocess
-
-    # Load Sample Data
-    df = data_loader.load_data("apple_stock.csv")
-    df = preprocess.clean_stock_data(df)
-
-    # Run Agent
-    agent = AnalystAgent(df, ticker = "AAPL")
-    insights = agent.analyze()
-
-    print("=== Analyst Agent Insights ===")
-    for k, v in insights.items():
-        print(f"{k}:{v}")

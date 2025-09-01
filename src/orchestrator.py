@@ -43,13 +43,7 @@ class Orchestrator:
             "insights": insights,
             "predictions": predictions,
             "text_report": text_report,
-            "pdf_path": pdf_path
+            "pdf_path": pdf_path,
+            "df":df
         }
     
-if __name__ == "__main__":
-    orch = Orchestrator("AAPL", forecast_days=10, start_date="2022-01-01", end_date="2023-01-01")
-    result = orch.run_pipeline()
-
-    print("=== Orchestrator Output ===")
-    print(result["text_report"])
-    print(f"✅ PDF saved at {result['pdf_path']}")

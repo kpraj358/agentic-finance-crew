@@ -13,6 +13,7 @@ def clean_stock_data(df):
     # Ensure "Date" is datetime
     if "Date" in df.columns:
         df["Date"] = pd.to_datetime(df["Date"])
+        df = df.sort_values("Date").reset_index(drop=True)
 
     # If Close missing, fallback
     if "Close" not in df.columns:
@@ -35,9 +36,3 @@ def clean_stock_data(df):
 
     return df
 
-if __name__ == "__main__":
-    import data_loader
-
-    df = data_loader.load_data("apple_stock.csv")
-    clean_df = clean_stock_data(df)
-    print(clean_df.head())

@@ -60,28 +60,3 @@ class DocumentationAgent:
         c.save()
         return path
 
-if __name__ == "__main__":
-    from src.utils import data_loader, preprocess
-    from src.agents.analyst_agent import AnalystAgent
-    from src.agents.model_selector_agent import ModelSelectorAgent
-
-    # Load and preprocess
-    df = data_loader.load_data("apple_stock.csv")
-    df = preprocess.clean_stock_data(df)
-
-    # Run agents
-    analyst = AnalystAgent(df, "AAPL")
-    insights = analyst.analyze()
-
-    ticker = "AAPL"
-    model_agent = ModelSelectorAgent(df, ticker)
-    predictions = model_agent.forecast(steps=10)
-
-    # Documentation Agent
-    doc_agent = DocumentationAgent(ticker)
-    text_report = doc_agent.generate_text_report(insights, predictions)
-    print(text_report)
-
-    filename="AAPL_report.pdf"
-    pdf_path = doc_agent.save_pdf_report(insights, predictions, filename)
-    print(f"✅ PDF saved at {pdf_path}")

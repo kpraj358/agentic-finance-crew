@@ -33,12 +33,4 @@ def load_data(filename: str) -> pd.DataFrame:
     filepath = DATA_DIR / filename
     return pd.read_csv(filepath)
 
-if __name__ == "__main__":
-    #Test with Apple stock
-    df = fetch_stock_data("AAPL", "2022-01-01", "2023-01-01")
-    print(df.head())
-
-    filepath = save_data(df, "apple_stock.csv")
-    loaded = load_data("apple_stock.csv")
-    print(loaded.tail())
 

@@ -1,6 +1,8 @@
 import streamlit as st
 import pandas as pd
 from src.orchestrator import Orchestrator
+import numpy as np
+from src.ui.plots import make_future_dates, plot_forecast_dashboard
 
 st.set_page_config(page_title="AI Financial Crew", page_icon="📊", layout="wide")
 
@@ -34,6 +36,26 @@ if st.sidebar.button("Run Analysis"):
 
     result = orchestrator.run_pipeline()
 
+    # --- KPI cards (top) ---
+    st.subheader("📌 Analyst Insights")
+
+    cols = st.columns(3)
+
+    # last close (from insights or df)
+    last_close = float(result["insights"].get("Average Close", 0))
+
+    # next-day prediction
+    pred0 = float(result["predictions"]["Predicted Close"].iloc[0])
+
+    cols[0].metric("Model", result["predictions"]["Model Used"].iloc[0])
+    cols[1].metric("Next Day Forecast", f"${pred0:,.2f}")
+
+    if last_close:
+        change_pct = (pred0 - last_close) / last_close * 100
+        cols[2].metric("Expected Δ", f"{change_pct:+.2f}%")
+    else:
+        cols[2].metric("Forecast Days", f"{len(result['predictions'])}d")
+
     # Show insights
     st.subheader("📌 Analyst Insights")
     for k, v in result["insights"].items():
@@ -43,14 +65,58 @@ if st.sidebar.button("Run Analysis"):
     st.subheader("📈 Forecast (Next Days)")
     st.dataframe(result["predictions"])
 
-    # Show plots
-    st.line_chart(result["predictions"].set_index("Day")["Predicted Close"])
+    # --- chart controls ---
+    st.subheader("📈 Price & Forecast")
 
-    # Show text report
+    c1, c2 = st.columns(2)
+    show_ci = c1.checkbox("Show confidence band", value=True)
+    show_ma_20 = c2.checkbox("Show MA20", value=True)
+    show_ma_50 = c1.checkbox("Show MA50", value=True)
+    show_ma_200 = c2.checkbox("Show MA200", value=True)
+
+    # Historical df
+    hist_df = result.get("df")  # <-- make sure orchestrator returns this!
+
+    # Build forecast dates column (your predictions only have Day 1..N)
+    if "Date" not in result["predictions"].columns:
+        last_date = pd.to_datetime(hist_df["Date"]).max()
+        future_dates = make_future_dates(last_date, steps=len(result["predictions"]))
+        result["predictions"]["Date"] = future_dates
+
+    # Build MA list
+    ma_list = []
+    if show_ma_20: ma_list.append(20)
+    if show_ma_50: ma_list.append(50)
+    if show_ma_200: ma_list.append(200)
+
+    # Plotly pro chart
+    fig = plot_forecast_dashboard(
+        df_hist=hist_df,
+        df_preds=result["predictions"],
+        ticker=ticker,
+        show_ma=ma_list,
+        show_ci=show_ci
+    )
+    st.plotly_chart(fig, use_container_width=True)
+
+
+    # Show text report in two columns
     st.subheader("📝 Report Summary")
-    st.text(result["text_report"])
 
-    # Download PDF
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.markdown("### 📊 Analyst Insights")
+        for k, v in result["insights"].items():
+            st.write(f"**{k}:** {v}")
+
+    with col2:
+        st.markdown("### 🔮 Forecast Summary")
+        st.write(f"**Model Used:** {result['model']}")
+        st.dataframe(result["predictions"].head(forecast_days))  # tabular view for clarity
+
+    # Download PDF button at the bottom
+    st.markdown("---")
     with open(result["pdf_path"], "rb") as pdf_file:
         st.download_button(
             label="📥 Download Full PDF Report",

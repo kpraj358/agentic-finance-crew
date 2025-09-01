@@ -61,15 +61,3 @@ class ModelSelectorAgent:
         pred["Model Used"] = model_type
         return pred
     
-if __name__ == "__main__":
-    from src.utils import data_loader, preprocess
-
-    #Load and preprocess Apple data
-    df = data_loader.load_data("apple_stock.csv")
-    df = preprocess.clean_stock_data(df)
-
-    agent = ModelSelectorAgent(df, "AAPL")
-    preds = agent.forecast(steps=10)
-
-    print("Model Selector Agent Output")
-    print(preds)
