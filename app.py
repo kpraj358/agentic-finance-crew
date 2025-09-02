@@ -3,6 +3,7 @@ import pandas as pd
 from src.orchestrator import Orchestrator
 import numpy as np
 from src.ui.plots import make_future_dates, plot_forecast_dashboard
+import plotly.graph_objects as go
 
 st.set_page_config(page_title="AI Financial Crew", page_icon="📊", layout="wide")
 
@@ -83,6 +84,9 @@ if st.sidebar.button("Run Analysis"):
             height=350
         )
 
+    st.subheader("📊 Model Performance Comparison")
+    st.dataframe(result["metrics"])
+
     # --- chart controls ---
     st.subheader("📈 Price & Forecast")
 
@@ -115,6 +119,7 @@ if st.sidebar.button("Run Analysis"):
         show_ma=ma_list,
         show_ci=show_ci
     )
+
     st.plotly_chart(fig, use_container_width=True)
 
     # Download PDF button at the bottom

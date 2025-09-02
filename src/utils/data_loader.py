@@ -18,6 +18,9 @@ def fetch_stock_data(ticker: str, start: str, end: str) ->pd.DataFrame:
     """
     stock = yf.download(ticker, start=start, end=end)
     stock.reset_index(inplace=True)
+
+    stock["Daily Return"] = stock["Close"].pct_change()
+    
     return stock
 
 def save_data(df: pd.DataFrame, filename: str):

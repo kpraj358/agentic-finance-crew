@@ -1,63 +1,65 @@
-import pandas as pd
-from sklearn.linear_model import LinearRegression
-from statsmodels.tsa.arima.model import ARIMA
-from xgboost import XGBRegressor
+# src/agents/model_selector_agent.py
 import numpy as np
+from src.models.arima_model import ARIMAModel
+from src.models.prophet_model import ProphetModel
+from src.models.xgb_model import XGBModel
+from src.models.lstm_model import LSTMModel
+from src.utils.evaluate import evaluate_model, build_metrics_table
 
 class ModelSelectorAgent:
-    def __init__(self, df: pd.DataFrame, ticker: str):
+    def __init__(self, df, forecast_days=30):
         self.df = df.copy()
-        self.ticker = ticker
+        self.forecast_days = forecast_days
+        self.close_prices = df["Close"].values
 
-    def select_model(self) -> str:
-        """
-        Selects the best model based on the characteristics of the data.
-        - If time series with >200 points -> ARIMA
-        - If smaller datset -> Linear Regression
-        - If strong non-linearity suspected -> XGBoost
-        Returns the name of the selected model.
-        """
+    def run(self):
+        train_size = int(len(self.close_prices) * 0.8)
+        train, test = self.close_prices[:train_size], self.close_prices[train_size:]
 
-        n_points = len(self.df)
-        if n_points > 200:
-            return "ARIMA"
-        elif 50 < n_points <= 200:
-            return "Linear Regression"
-        else:
-            return "XGBoost"
+        metrics, forecasts = [], {}
 
-    def forecast(self, steps: int = 30) -> pd.DataFrame:
-        """
-        Run forecast using the selected model.
-        Returns a DataFrame with predictions.
-        """
-        model_type = self.select_model()
-        close_prices = self.df["Close"].values
+        # ARIMA
+        try:
+            arima = ARIMAModel().fit(train)
+            preds = arima.predict(len(test))
+            metrics.append(evaluate_model(test, preds, "ARIMA"))
+            forecasts["ARIMA"] = arima.predict(self.forecast_days)
+        except Exception as e:
+            print("ARIMA failed:", e)
 
-        if model_type == "ARIMA":
-            model = ARIMA(close_prices, order = (5,1,0))
-            fitted = model.fit()
-            forecast = fitted.forecast(steps=steps)
-            pred = pd.DataFrame({"Day": np.arange(1, steps+1), "Predicted Close": forecast})
+        # Prophet
+        try:
+            prophet = ProphetModel().fit(self.df.iloc[:train_size][["Date", "Close"]])
+            preds = prophet.predict(len(test))
+            metrics.append(evaluate_model(test, preds, "Prophet"))
+            forecasts["Prophet"] = prophet.predict(self.forecast_days)
+        except Exception as e:
+            print("Prophet failed:", e)
 
-        elif model_type == "Linear Regression":
-            X = np.arange(len(close_prices)).reshape(-1,1)
-            y = close_prices
-            model = LinearRegression()
-            model.fit(X, y)
-            future_X = np.arange(len(close_prices), len(close_prices)+steps).reshape(-1,1)
-            forecast = model.predict(future_X)
-            pred = pd.DataFrame({"Day": np.arange(1, steps+1), "Predicted Close": forecast})
-        
-        else:  # XGBoost
-            X = np.arange(len(close_prices)).reshape(-1,1)
-            y = close_prices
-            model = XGBRegressor(objective="reg:squarederror", n_estimators=100)
-            model.fit(X, y)
-            future_X = np.arange(len(close_prices), len(close_prices)+steps).reshape(-1,1)
-            forecast = model.predict(future_X)
-            pred = pd.DataFrame({"Day": np.arange(1, steps+1), "Predicted Close": forecast})
+        # XGBoost
+        try:
+            xgb = XGBModel().fit(train)
+            preds = xgb.predict(len(test), train)
+            metrics.append(evaluate_model(test, preds, "XGBoost"))
+            forecasts["XGBoost"] = xgb.predict(self.forecast_days, self.close_prices)
+        except Exception as e:
+            print("XGBoost failed:", e)
 
-        pred["Model Used"] = model_type
-        return pred
-    
+        # LSTM
+        try:
+            lstm = LSTMModel().fit(train)
+            preds = lstm.predict(len(test), train)
+            metrics.append(evaluate_model(test, preds, "LSTM"))
+            forecasts["LSTM"] = lstm.predict(self.forecast_days, self.close_prices)
+        except Exception as e:
+            print("LSTM failed:", e)
+
+        # Pick best
+        metrics_df = build_metrics_table(metrics)
+        best_model = metrics_df.iloc[0]["Model"]
+
+        return {
+            "best_model": best_model,
+            "metrics": metrics_df,
+            "forecasts": forecasts
+        }
